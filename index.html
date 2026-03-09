@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Science Exam Timetable</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --black:       #010509;
+            --deep:        #030d18;
+            --gold:        #f5a623;
+            --gold-hot:    #ff6a00;
+            --gold-pale:   #ffe29a;
+            --cyan-dim:    #00c9c8;
+            --white:       #f0ece0;
+            --card-bg:     rgba(2, 14, 28, 0.82);
+            --border-dim:  rgba(245, 166, 35, 0.18);
+            --border-hot:  rgba(255, 106, 0, 0.55);
+            --glow-gold:   rgba(245, 166, 35, 0.35);
+            --glow-fire:   rgba(255, 80, 0, 0.25);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* ─── BODY / CANVAS ─── */
+        body {
+            font-family: 'Syne', sans-serif;
+            background-color: var(--black);
+            color: var(--white);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ─── STAR FIELD ─── */
+        #starfield {
+            position: fixed; inset: 0; z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ─── AURORA BLOBS ─── */
+        .aurora {
+            position: fixed; border-radius: 50%;
+            filter: blur(90px);
+            pointer-events: none; z-index: 0;
+            animation: drift 18s ease-in-out infinite alternate;
+        }
+        .aurora-1 {
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(255,106,0,0.18) 0%, transparent 70%);
+            top: -150px; left: -100px;
+            animation-delay: 0s;
+        }
+        .aurora-2 {
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(0,201,200,0.12) 0%, transparent 70%);
+            bottom: -100px; right: -80px;
+            animation-delay: -6s;
+        }
+        .aurora-3 {
+            width: 350px; height: 350px;
+            background: radial-gradient(circle, rgba(245,166,35,0.14) 0%, transparent 70%);
+            top: 40%; left: 55%;
+            animation-delay: -12s;
+        }
+        @keyframes drift {
+            from { transform: translate(0,0) scale(1); }
+            to   { transform: translate(40px, 60px) scale(1.12); }
+        }
+
+        /* ─── PARTICLE RAIN ─── */
+        #rain-container {
+            position: fixed; inset: 0;
+            pointer-events: none; z-index: 1; overflow: hidden;
+        }
+        .particle {
+            position: absolute; top: -60px;
+            font-size: 22px; opacity: 0.92;
+            animation: fall linear forwards;
+            user-select: none;
+        }
+        @keyframes fall {
+            to { transform: translateY(110vh) rotate(360deg); opacity: 0.4; }
+        }
+
+        /* ─── LAYOUT ─── */
+        .page {
+            position: relative; z-index: 2;
+            min-height: 100vh;
+            padding: 24px 16px 60px;
+            display: flex; flex-direction: column; align-items: center; gap: 32px;
+        }
+
+        /* ─── HEADER ─── */
+        header {
+            width: 100%; max-width: 960px;
+            text-align: center;
+            padding: 36px 32px 28px;
+            border-radius: 24px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-hot);
+            box-shadow:
+                0 0 0 1px rgba(255,106,0,0.08),
+                0 4px 60px rgba(255,106,0,0.12),
+                inset 0 1px 0 rgba(255,255,255,0.06);
+            animation: slideDown 0.7s cubic-bezier(.22,1,.36,1) both;
+            position: relative; overflow: hidden;
+        }
+        header::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold-hot), var(--gold), transparent);
+        }
+
+        .header-eyebrow {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--gold);
+            opacity: 0.8;
+            margin-bottom: 14px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.8rem, 5vw, 3.2rem);
+            font-weight: 900;
+            letter-spacing: 2px;
+            line-height: 1.1;
+            background: linear-gradient(135deg, var(--gold-pale) 0%, var(--gold) 40%, var(--gold-hot) 80%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: none;
+            filter: drop-shadow(0 0 24px rgba(245,166,35,0.5));
+        }
+
+        .badge-row {
+            margin-top: 18px;
+            display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+        }
+        .badge {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            padding: 6px 18px;
+            border-radius: 30px;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            background: rgba(245,166,35,0.06);
+            letter-spacing: 1px;
+        }
+        .badge.live {
+            border-color: var(--gold-hot);
+            color: var(--gold-hot);
+            background: rgba(255,106,0,0.08);
+            animation: pulse-badge 2s ease-in-out infinite;
+        }
+        @keyframes pulse-badge {
+            0%,100% { box-shadow: 0 0 0 0 rgba(255,106,0,0.4); }
+            50%      { box-shadow: 0 0 0 6px rgba(255,106,0,0); }
+        }
+
+        /* ─── COUNTDOWN ─── */
+        .countdown-section {
+            width: 100%; max-width: 960px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 14px;
+            animation: slideUp 0.7s 0.1s cubic-bezier(.22,1,.36,1) both;
+        }
+        .countdown-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            border: 1px solid var(--border-dim);
+            padding: 20px 12px;
+            text-align: center;
+            position: relative; overflow: hidden;
+            transition: border-color 0.3s, transform 0.3s;
+        }
+        .countdown-card::after {
+            content: '';
+            position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .countdown-card:hover { border-color: var(--gold); transform: translateY(-3px); }
+        .countdown-card:hover::after { opacity: 1; }
+
+        .countdown-label {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.65rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gold);
+            opacity: 0.7;
+            margin-bottom: 8px;
+        }
+        .countdown-subject {
+            font-size: 0.72rem;
+            color: var(--white);
+            opacity: 0.55;
+            margin-bottom: 6px;
+        }
+        .countdown-time {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(1.1rem, 3vw, 1.5rem);
+            font-weight: 700;
+            color: var(--gold-pale);
+        }
+        .countdown-time.urgent { color: var(--gold-hot); animation: flicker 1.2s ease infinite; }
+        @keyframes flicker { 0%,100%{opacity:1}50%{opacity:0.7} }
+
+        /* ─── MAIN TABLE CARD ─── */
+        .timetable-card {
+            width: 100%; max-width: 960px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid var(--border-dim);
+            overflow: hidden;
+            box-shadow: 0 8px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,106,0,0.05);
+            animation: slideUp 0.7s 0.2s cubic-bezier(.22,1,.36,1) both;
+            position: relative;
+        }
+        .timetable-card::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gold-hot), var(--gold), transparent);
+        }
+
+        .card-header {
+            padding: 20px 28px;
+            border-bottom: 1px solid var(--border-dim);
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+        }
+        .card-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gold);
+        }
+        .card-count {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.72rem;
+            color: rgba(240,236,224,0.4);
+        }
+
+        /* ─── TABLE DESKTOP ─── */
+        .table-wrap { width: 100%; overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; min-width: 580px; }
+
+        thead tr {
+            background: linear-gradient(90deg, rgba(255,106,0,0.08), rgba(245,166,35,0.04));
+            border-bottom: 1px solid var(--border-hot);
+        }
+        th {
+            padding: 16px 22px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.68rem;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--gold);
+            text-align: left; font-weight: 700;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid rgba(245,166,35,0.06);
+            transition: background 0.25s, transform 0.2s;
+            position: relative;
+        }
+        tbody tr::before {
+            content: '';
+            position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+            background: linear-gradient(to bottom, var(--gold-hot), var(--gold));
+            opacity: 0; transition: opacity 0.25s;
+        }
+        tbody tr:hover { background: rgba(245,166,35,0.05); }
+        tbody tr:hover::before { opacity: 1; }
+        tbody tr:last-child { border-bottom: none; }
+
+        tbody tr.today-row { background: rgba(255,106,0,0.07); }
+        tbody tr.today-row::before { opacity: 1; }
+
+        td { padding: 20px 22px; vertical-align: middle; }
+
+        /* Date cell */
+        .date-cell {
+            white-space: nowrap;
+        }
+        .date-day {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--gold);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .date-full {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            color: rgba(240,236,224,0.5);
+            margin-top: 3px;
+        }
+
+        /* Course cell */
+        .course-code {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.8rem; font-weight: 700;
+            color: var(--black);
+            background: linear-gradient(135deg, var(--gold), var(--gold-hot));
+            padding: 5px 12px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 12px rgba(245,166,35,0.25);
+            text-shadow: none;
+        }
+        .course-title {
+            display: block;
+            margin-top: 6px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: rgba(240,236,224,0.75);
+        }
+
+        /* Time cell */
+        .time-cell {
+            font-family: 'Space Mono', monospace;
+            white-space: nowrap;
+        }
+        .time-main {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--cyan-dim);
+        }
+        .time-range {
+            font-size: 0.7rem;
+            color: rgba(240,236,224,0.35);
+            margin-top: 3px;
+        }
+
+        /* Venue cell */
+        .venue-cell {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.78rem;
+            color: rgba(240,236,224,0.55);
+        }
+        .venue-icon { margin-right: 4px; }
+
+        /* Status pill */
+        .status-pill {
+            display: inline-block;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.62rem;
+            letter-spacing: 1px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-top: 4px;
+        }
+        .status-pill.upcoming { border: 1px solid rgba(0,201,200,0.4); color: var(--cyan-dim); }
+        .status-pill.today    { border: 1px solid rgba(255,106,0,0.6); color: var(--gold-hot); background: rgba(255,106,0,0.1); }
+        .status-pill.done     { border: 1px solid rgba(255,255,255,0.1); color: rgba(240,236,224,0.3); }
+
+        /* ─── MOBILE CARDS ─── */
+        @media (max-width: 640px) {
+            .table-wrap { overflow-x: visible; }
+            table, thead, tbody, th, td, tr { display: block; }
+            table { min-width: 100%; }
+            thead tr { position: absolute; top: -9999px; left: -9999px; }
+
+            tbody tr {
+                margin: 0 0 16px;
+                border-radius: 18px;
+                border: 1px solid var(--border-dim);
+                background: rgba(3,13,24,0.9);
+                padding: 4px 0;
+                overflow: hidden;
+            }
+            tbody tr::before { width: 100%; height: 3px; top: 0; bottom: auto; background: linear-gradient(90deg, var(--gold-hot), var(--gold)); opacity: 1; }
+            tbody tr:hover { transform: none; }
+
+            td {
+                display: flex; align-items: flex-start;
+                padding: 12px 18px;
+                border-bottom: 1px solid rgba(245,166,35,0.05);
+                gap: 14px;
+            }
+            td:last-child { border-bottom: none; }
+            td::before {
+                content: attr(data-label);
+                font-family: 'Space Mono', monospace;
+                font-size: 0.6rem;
+                letter-spacing: 2px;
+                text-transform: uppercase;
+                color: var(--gold);
+                opacity: 0.6;
+                min-width: 54px;
+                margin-top: 3px;
+                flex-shrink: 0;
+            }
+            .date-cell, .course-code, .course-title, .time-cell, .venue-cell { text-align: left; }
+            .course-title { font-size: 0.82rem; }
+        }
+
+        /* ─── TABLET ─── */
+        @media (min-width: 641px) and (max-width: 900px) {
+            h1 { font-size: 2rem; }
+            td, th { padding: 14px 14px; }
+        }
+
+        /* ─── FOOTER ─── */
+        footer {
+            font-family: 'Space Mono', monospace;
+            font-size: 0.68rem;
+            letter-spacing: 1.5px;
+            color: rgba(240,236,224,0.2);
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        /* ─── ANIMATIONS ─── */
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-28px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(28px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ─── SCROLLBAR ─── */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--deep); }
+        ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 99px; }
+    </style>
+</head>
+<body>
+
+<!-- Aurora blobs -->
+<div class="aurora aurora-1"></div>
+<div class="aurora aurora-2"></div>
+<div class="aurora aurora-3"></div>
+
+<!-- Star canvas -->
+<canvas id="starfield"></canvas>
+
+<!-- Particle rain -->
+<div id="rain-container"></div>
+
+<div class="page">
+
+    <!-- HEADER -->
+    <header>
+        <p class="header-eyebrow">UNILAG · 2025/2026 First Semester</p>
+        <h1>DATA SCIENCE<br>EXAM TIMETABLE</h1>
+        <div class="badge-row">
+            <span class="badge">B.Sc. Data Science</span>
+            <span class="badge live">⬤ SEASON ACTIVE</span>
+        </div>
+    </header>
+
+    <!-- COUNTDOWN GRID -->
+    <div class="countdown-section" id="countdown-grid"></div>
+
+    <!-- MAIN TABLE -->
+    <div class="timetable-card">
+        <div class="card-header">
+            <span class="card-title">Examination Schedule</span>
+            <span class="card-count" id="exam-count"></span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Course</th>
+                        <th>Time</th>
+                        <th>Venue</th>
+                    </tr>
+                </thead>
+                <tbody id="schedule-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer>Generated · UNILAG General Exam Timetable 2025/2026</footer>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  STAR FIELD CANVAS
+// ─────────────────────────────────────────────
+(function () {
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+
+    function resize() {
+        canvas.width  = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    function initStars() {
+        stars = Array.from({ length: 180 }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 1.4 + 0.2,
+            a: Math.random(),
+            speed: Math.random() * 0.004 + 0.001,
+            phase: Math.random() * Math.PI * 2,
+        }));
+    }
+
+    function drawStars(t) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        stars.forEach(s => {
+            const alpha = 0.3 + 0.5 * Math.sin(s.phase + t * s.speed);
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(245, 200, 100, ${alpha})`;
+            ctx.fill();
+        });
+        requestAnimationFrame(drawStars);
+    }
+
+    resize();
+    initStars();
+    requestAnimationFrame(drawStars);
+    window.addEventListener('resize', () => { resize(); initStars(); });
+
+    // Fixed position
+    canvas.style.cssText = 'position:fixed;inset:0;z-index:0;pointer-events:none;';
+})();
+
+// ─────────────────────────────────────────────
+//  PARTICLE RAIN
+// ─────────────────────────────────────────────
+(function () {
+    const container = document.getElementById('rain-container');
+    const particles = ['📚','🎓','💻','📝','📊','🔢','🧮','📈','🖥️','⚗️'];
+    const goldShades = ['#f5a623','#ff6a00','#ffe29a','#00c9c8','#ffffff'];
+
+    function spawn() {
+        const el = document.createElement('div');
+        el.className = 'particle';
+        el.textContent = particles[Math.floor(Math.random() * particles.length)];
+        el.style.left = Math.random() * 100 + 'vw';
+        const dur = Math.random() * 7 + 5;
+        el.style.animationDuration = dur + 's';
+        el.style.fontSize = (Math.random() * 18 + 16) + 'px';
+        const c = goldShades[Math.floor(Math.random() * goldShades.length)];
+        el.style.textShadow = `0 0 8px ${c}, 0 0 18px ${c}`;
+        container.appendChild(el);
+        setTimeout(() => el.remove(), dur * 1000);
+    }
+
+    // Initial burst
+    for (let i = 0; i < 10; i++) setTimeout(spawn, i * 200);
+    setInterval(spawn, 700);
+})();
+
+// ─────────────────────────────────────────────
+//  EXAM DATA  ← CSC203 fixed to 12 March 2026
+// ─────────────────────────────────────────────
+const scheduleData = [
+    {
+        code: "LAG-STA 223",
+        title: "Statistics I",
+        date: "2026-03-11",
+        dateLabel: "Wed, 11 March 2026",
+        time: "9:00am – 12:00pm",
+        venue: "LT009"
+    },
+    {
+        code: "DTS201",
+        title: "Introduction to Data Science",
+        date: "2026-03-12",
+        dateLabel: "Thu, 12 March 2026",
+        time: "9:00am – 12:00pm",
+        venue: "L108, L109, L301"
+    },
+    {
+        code: "CSC203",
+        title: "Discrete Structures",
+        date: "2026-03-12",             // ← CORRECTED: same as DTS201
+        dateLabel: "Thu, 12 March 2026",
+        time: "12:00pm – 3:00pm",
+        venue: "L105"
+    },
+    {
+        code: "DTS211",
+        title: "Introduction to R Programming",
+        date: "2026-03-17",
+        dateLabel: "Tue, 17 March 2026",
+        time: "12:00pm – 3:00pm",
+        venue: "L301, E303, S014"
+    },
+    {
+        code: "MTH201",
+        title: "Mathematical Methods I",
+        date: "2026-03-23",
+        dateLabel: "Mon, 23 March 2026",
+        time: "9:00am – 12:00pm",
+        venue: "L101, L105, L301, E303"
+    },
+    {
+        code: "COS201",
+        title: "Computer Programming I",
+        date: "2026-03-23",
+        dateLabel: "Mon, 23 March 2026",
+        time: "12:00pm – 3:00pm",
+        venue: "L105, S023"
+    },
+    {
+        code: "MTH203",
+        title: "Sets, Logic and Algebra I",
+        date: "2026-03-24",
+        dateLabel: "Tue, 24 March 2026",
+        time: "3:00pm – 6:00pm",
+        venue: "L101, L105, L108, L109"
+    },
+    {
+        code: "MTH209",
+        title: "Intro to Numerical Analysis",
+        date: "2026-03-25",
+        dateLabel: "Wed, 25 March 2026",
+        time: "3:00pm – 6:00pm",
+        venue: "L109, LT009, LT018, LT026"
+    },
+    {
+        code: "LAG-STA 225",
+        title: "Statistics II",
+        date: "2026-03-26",
+        dateLabel: "Thu, 26 March 2026",
+        time: "12:00pm – 3:00pm",
+        venue: "L101/105"
+    },
+    {
+        code: "ENT211",
+        title: "Entrepreneurship and Innovation",
+        date: "2026-04-07",
+        dateLabel: "Tue, 07 April 2026",
+        time: "9:00am – 12:00pm",
+        venue: "APC 1, ROOM 2, ROOM 3"
+    }
+];
+
+// Sort chronologically
+scheduleData.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+// ─────────────────────────────────────────────
+//  STATUS HELPER
+// ─────────────────────────────────────────────
+const todayStr = new Date().toISOString().split('T')[0]; // "2026-03-09"
+
+function getStatus(dateStr) {
+    if (dateStr < todayStr) return 'done';
+    if (dateStr === todayStr) return 'today';
+    return 'upcoming';
+}
+
+function statusLabel(s) {
+    if (s === 'done')     return 'Completed';
+    if (s === 'today')    return '⬤ Today';
+    return 'Upcoming';
+}
+
+// ─────────────────────────────────────────────
+//  POPULATE TABLE
+// ─────────────────────────────────────────────
+const tbody = document.getElementById('schedule-body');
+document.getElementById('exam-count').textContent = `${scheduleData.length} Exams`;
+
+scheduleData.forEach(item => {
+    const status = getStatus(item.date);
+    const [dayName, ...rest] = item.dateLabel.split(', ');
+    const tr = document.createElement('tr');
+    if (status === 'today') tr.classList.add('today-row');
+
+    tr.innerHTML = `
+        <td class="date-cell" data-label="Date">
+            <div class="date-day">${dayName}</div>
+            <div class="date-full">${rest.join(', ')}</div>
+        </td>
+        <td data-label="Course">
+            <span class="course-code">${item.code}</span>
+            <span class="course-title">${item.title}</span>
+            <span class="status-pill ${status}">${statusLabel(status)}</span>
+        </td>
+        <td class="time-cell" data-label="Time">
+            <div class="time-main">${item.time.split('–')[0].trim()}</div>
+            <div class="time-range">→ ${item.time.split('–')[1]?.trim() ?? ''}</div>
+        </td>
+        <td class="venue-cell" data-label="Venue">
+            <span class="venue-icon">📍</span>${item.venue}
+        </td>
+    `;
+    tbody.appendChild(tr);
+});
+
+// ─────────────────────────────────────────────
+//  COUNTDOWN CARDS  (next 4 upcoming exams)
+// ─────────────────────────────────────────────
+const upcoming = scheduleData.filter(e => getStatus(e.date) !== 'done');
+const nextFour = upcoming.slice(0, 4);
+const grid = document.getElementById('countdown-grid');
+
+function msUntil(dateStr) {
+    return new Date(dateStr + 'T09:00:00') - new Date();
+}
+
+function formatCountdown(ms) {
+    if (ms <= 0) return '00:00:00';
+    const totalSec = Math.floor(ms / 1000);
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor((totalSec % 86400) / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (d > 0) return `${d}d ${String(h).padStart(2,'0')}h`;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+const timers = nextFour.map((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'countdown-card';
+    const ms0 = msUntil(item.date);
+    const isUrgent = ms0 < 86400000; // < 24h
+    card.innerHTML = `
+        <div class="countdown-label">Next Exam ${i === 0 ? '⚡' : `#${i+1}`}</div>
+        <div class="countdown-subject">${item.code}</div>
+        <div class="countdown-time${isUrgent ? ' urgent' : ''}" id="timer-${i}">${formatCountdown(ms0)}</div>
+    `;
+    grid.appendChild(card);
+    return { id: `timer-${i}`, date: item.date };
+});
+
+setInterval(() => {
+    timers.forEach(({ id, date }) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const ms = msUntil(date);
+        el.textContent = formatCountdown(ms);
+        if (ms < 86400000) el.classList.add('urgent');
+    });
+}, 1000);
+</script>
+</body>
+</html>
